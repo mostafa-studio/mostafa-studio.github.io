@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>استوديو مصطفي</title>
+<meta name="description" content="اكتب الفكرة، خُد سكريبت جاهز، وحوّله لتعليق صوتي عربي بلهجات مختلفة. مجانًا ومن غير تسجيل.">
+<meta name="theme-color" content="#f6f1e7">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/favicon.png" type="image/png" sizes="64x64">
+<link rel="preload" as="image" href="assets/mostafa-192.webp" type="image/webp">
+</head>
+<body>
+<div class="page">
+
+  <header class="masthead">
+    <div class="portrait">
+      <picture>
+        <source srcset="assets/mostafa-192.webp 192w, assets/mostafa-384.webp 384w"
+                sizes="(min-width: 620px) 96px, 78px" type="image/webp">
+        <img src="assets/mostafa-192.png" alt="مصطفي" width="192" height="192" decoding="async">
+      </picture>
+    </div>
+    <div class="identity">
+      <p class="eyebrow">استوديو صوتي عربي</p>
+      <h1 id="siteName">استوديو مصطفي</h1>
+      <p class="tag" id="tagline">من الفكرة للسكريبت للصوت. عربي بلهجتك، مجانًا ومن غير تسجيل.</p>
+    </div>
+  </header>
+
+  <main>
+
+    <section class="step">
+      <div class="step-head">
+        <span class="num">١</span>
+        <h2>الفكرة</h2>
+      </div>
+      <p class="hint">اكتب الموضوع أو الفكرة في سطرين، وهو يكتبلك سكريبت جاهز للقراءة.</p>
+      <textarea id="idea" maxlength="600" rows="3"
+        placeholder="مثال: حكاية قصيرة عن سر مستخبي في مقبرة فرعونية، ومين اللي عرفه في الآخر."></textarea>
+      <div class="row between wrap">
+        <div class="chips" id="lengths"></div>
+        <button id="makeScript" class="secondary" type="button">اكتب السكريبت</button>
+      </div>
+      <div id="scriptNote" class="note hidden"></div>
+    </section>
+
+    <section class="step">
+      <div class="step-head">
+        <span class="num">٢</span>
+        <h2>السكريبت</h2>
+      </div>
+      <p class="hint">عدّل براحتك. اللي مكتوب هنا بالظبط هو اللي هيتحوّل لصوت.</p>
+      <textarea id="text" maxlength="4000" rows="8"
+        placeholder="اكتب النص هنا، أو استخدم خانة الفكرة فوق."></textarea>
+      <div class="row between small">
+        <span id="count" class="muted">0 / 4000</span>
+        <div class="row gap">
+          <button class="linkish" id="sample" type="button">نص تجربة</button>
+          <button class="linkish" id="clear" type="button">مسح</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="step">
+      <div class="step-head">
+        <span class="num">٣</span>
+        <h2>الصوت</h2>
+      </div>
+
+      <div class="sub">
+        <div class="sub-head">
+          <h3>الصوت</h3>
+          <span class="hint">٣٠ صوت حقيقي من جوجل — كل اسم هنا صوت بيتكلم فعلًا.</span>
+        </div>
+        <div class="voices" id="voices" role="radiogroup" aria-label="اختيار الصوت"></div>
+      </div>
+
+      <div class="sub">
+        <div class="sub-head"><h3>اللهجة</h3></div>
+        <div class="chips" id="dialects"></div>
+      </div>
+
+      <div class="sub">
+        <div class="sub-head">
+          <h3>الأداء</h3>
+          <span class="hint">تعليمات حقيقية بتتبعت للنموذج مع النص، وبتطبّق على السكريبت والصوت.</span>
+        </div>
+        <div class="chips" id="styles"></div>
+        <input id="styleExtra" class="text-input" type="text" maxlength="160"
+          placeholder="أو اكتب وصف الأداء بنفسك (اختياري)">
+      </div>
+
+      <details class="adv">
+        <summary>إعدادات متقدمة</summary>
+        <div class="adv-body">
+          <label class="label" for="model">موديل الصوت</label>
+          <select id="model" class="text-input">
+            <option value="gemini-3.8-flash-tts">جودة أعلى — Gemini 3.8 Flash TTS</option>
+            <option value="gemini-3.8-flash-lite-tts">أسرع — Gemini 3.8 Flash-Lite TTS</option>
+          </select>
+          <p class="hint" style="margin-top:10px">الصوت بيطلع ملف WAV، ٢٤ كيلوهرتز، جاهز للتنزيل.</p>
+        </div>
+      </details>
+
+      <button id="go" class="primary" type="button">حوّله صوت</button>
+      <div id="status" class="status" role="status" aria-live="polite"></div>
+      <div id="quota" class="quota"></div>
+    </section>
+
+    <section id="result" class="step result hidden">
+      <div class="step-head">
+        <span class="num">✓</span>
+        <h2>الصوت جاهز</h2>
+      </div>
+      <p id="meta" class="hint"></p>
+      <audio id="player" controls preload="metadata"></audio>
+      <div class="row gap" style="margin-top:14px">
+        <a id="download" class="primary as-link" download="mostafa-studio.wav">نزّل الملف</a>
+        <button id="again" class="linkish" type="button">عدّل واعمل تاني</button>
+      </div>
+    </section>
+
+    <section class="step slim">
+      <details id="ownKeyBox">
+        <summary>عندك مفتاح Gemini خاص؟ استخدمه من غير الحد اليومي</summary>
+        <div class="adv-body">
+          <p class="hint">
+            المفتاح بيتحفظ على جهازك بس، ومش بيتبعت لأي حد غير جوجل. تقدر تجيبه مجانًا من
+            <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>.
+          </p>
+          <input id="ownKey" class="text-input" type="password" autocomplete="off" spellcheck="false"
+            placeholder="AIza… أو AQ.…">
+          <div class="row gap" style="margin-top:10px">
+            <button id="saveKey" class="linkish" type="button">احفظ المفتاح</button>
+            <button id="forgetKey" class="linkish" type="button">امسحه</button>
+          </div>
+          <div id="keyState" class="hint" style="margin-top:8px"></div>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <footer>
+    <p>
+      الصوت والسكريبت بيتولّدوا بموديلات Gemini من جوجل. الخدمة هنا على الطبقة المجانية،
+      ومعناها إن جوجل بتستخدم المحتوى المولّد لتحسين منتجاتها — فمتكتبش فيها حاجة سرية.
+    </p>
+    <p class="muted small">الأصوات دي أصوات جوجل الرسمية، والاستوديو ده واجهة عربية عليها.</p>
+  </footer>
+</div>
+
+<script src="assets/config.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
