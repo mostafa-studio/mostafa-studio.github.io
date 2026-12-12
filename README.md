@@ -24,9 +24,9 @@ worker/wrangler.toml  إعدادات النشر
 
 ## نشر الصفحة (GitHub Pages)
 
-1. ارفع الملفات على ريبو `albaraka-shop-inv.github.io` في الفرع `main`.
+1. ارفع الملفات على ريبو `mostafa-studio.github.io` في الفرع `main`.
 2. Settings → Pages → Source: Deploy from a branch → `main` / `/ (root)`.
-3. الرابط: https://albaraka-shop-inv.github.io/
+3. الرابط: https://mostafa-studio.github.io/
 
 ## نشر السيرفر (Cloudflare Worker)
 
