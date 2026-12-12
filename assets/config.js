@@ -8,15 +8,27 @@ window.SITE_CONFIG = {
   siteName: 'استوديو مصطفي',
   tagline: 'من الفكرة للسكريبت للصوت. عربي بلهجتك، مجانًا ومن غير تسجيل.',
 
-  // رابط السيرفر الوسيط (Cloudflare Worker). فاضي = الخدمة المجانية مش متظبطة.
+  // رابط السيرفر الوسيط (Cloudflare Worker)
   proxyUrl: 'https://mostafa-studio.mostafastudio.workers.dev',
 
-  // حدود الاستخدام المجاني (بتتحسب على السيرفر كمان)
+  // الحدود المجانية
   freePerDay: 10,
-
-  // أقصى طول نص
   maxChars: 4000,
   ownKeyMaxChars: 8000,
 
-  defaultModel: 'gemini-3.8-flash-tts'
+  defaultModel: 'gemini-3.8-flash-tts',
+
+  /* ---------- الاشتراك ---------- */
+  // السعر والمدة — بيتقروا من السيرفر كمان
+  subscription: {
+    price: 100,
+    currency: 'ج.م',
+    days: 30,
+
+    // بيانات الدفع: املأ الخانتين دول لما يبقى عندك رقم فودافون كاش.
+    // سيبهم فاضيين وهيبان للناس إن الدفع هيتظبط قريب.
+    vodafoneCash: '',        // مثال: "01012345678"
+    payTo: '',               // مثال: "مصطفي محمد"
+    contact: ''              // مثال: "@mostafa" أو رقم تليجرام — بعد التحويل يبعت عليه
+  }
 };
