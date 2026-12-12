@@ -1,0 +1,21 @@
+name = "mostafa-studio"
+main = "index.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+PER_VISITOR_DAILY = "2"
+GLOBAL_DAILY = "8"
+SCRIPT_PER_VISITOR = "15"
+SCRIPT_GLOBAL = "400"
+PRO_AUDIO_DAILY = "4"
+PRO_SCRIPT_DAILY = "100"
+PRO_GLOBAL_AUDIO = "8"
+PRO_GLOBAL_SCRIPT = "1200"
+IMAGE_FREE_DAILY = "0"
+IMAGE_PRO_DAILY = "0"
+IMAGE_GLOBAL_DAILY = "0"
+ALLOWED_ORIGINS = "https://mostafa-studio.github.io,https://albaraka-shop-inv.github.io"
+
+[[kv_namespaces]]
+binding = "RATE"
+id = "e305ce3973a94b73bd5fc5ada97eee3b"
