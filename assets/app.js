@@ -804,7 +804,7 @@
         .then(function (r) { return r.json(); })
         .then(function (j) {
           if (!j.configured) elQuota.textContent = 'الخدمة المجانية لسه مش متظبطة على السيرفر.';
-          else elQuota.textContent = 'مجانًا: ' + (j.perVisitor || CFG.freePerDay) + ' صوت في اليوم لكل زائر.';
+          else elQuota.textContent = 'مجانًا: ' + ((j.free && j.free.audio) || CFG.freePerDay) + ' أصوات في اليوم لكل زائر.';
           if (j.image) initImages(j.image);
           if (j.free && j.pro) {
             state.limits = {
