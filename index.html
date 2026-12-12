@@ -116,9 +116,59 @@
       <p id="meta" class="hint"></p>
       <audio id="player" controls preload="metadata"></audio>
       <div class="row gap" style="margin-top:14px">
-        <a id="download" class="primary as-link" download="mostafa-studio.wav">نزّل الملف</a>
+        <a id="download" class="primary as-link" download="mostafa-studio.wav">نزّل WAV</a>
+        <button id="mp3" class="secondary hidden" type="button">نزّل MP3</button>
         <button id="again" class="linkish" type="button">عدّل واعمل تاني</button>
       </div>
+    </section>
+
+    <section class="step hidden" id="imageGen">
+      <div class="step-head">
+        <span class="num">٤</span>
+        <h2>صورة</h2>
+      </div>
+      <p class="hint">اكتب وصف الصورة اللي عايزها، وهي تتولد جاهزة للتنزيل.</p>
+      <textarea id="imgPrompt" maxlength="600" rows="2"
+        placeholder="مثال: صورة كرتونية لطفل بيقرأ كتاب تحت نور دافي"></textarea>
+      <div class="row between wrap" style="margin-top:8px">
+        <div class="chips" id="aspects"></div>
+        <button id="imgGo" class="secondary" type="button">اعمل الصورة</button>
+      </div>
+      <div id="imgStatus" class="status"></div>
+      <div id="imgOut" class="hidden" style="margin-top:12px">
+        <img id="imgPreview" alt="" style="width:100%;border-radius:14px;border:1.5px solid var(--line);display:block">
+        <div class="row gap" style="margin-top:10px">
+          <a id="imgDownload" class="primary as-link" download="mostafa-image.png">نزّل الصورة</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="step" id="sub">
+      <div class="step-head">
+        <span class="num">★</span>
+        <h2>الاشتراك</h2>
+      </div>
+      <p class="hint" id="subPitch">اشتراك شهري بيدي أصحابه مميزات أكتر، والباقي مجاني زي ما هو.</p>
+      <ul class="perks" id="perks"></ul>
+      <div class="price" id="priceLine">١٠٠ جنيه / ٣٠ يوم</div>
+      <div id="payBox" class="pay">
+        <p class="hint" id="payText">تفاصيل الدفع هتظهر هنا.</p>
+      </div>
+      <div class="redeem">
+        <input id="codeInput" class="text-input" type="text" autocomplete="off" spellcheck="false"
+          placeholder="اكتب كود الاشتراك هنا — MS-XXXX-XXXX">
+        <button id="redeemBtn" class="secondary" type="button">فعّل الكود</button>
+      </div>
+      <div id="subState" class="status"></div>
+    </section>
+
+    <section class="step hidden" id="library">
+      <div class="step-head">
+        <span class="num">♥</span>
+        <h2>مكتبتي</h2>
+        <span class="hint">كل حاجة عملتها محفوظة على الجهاز ده.</span>
+      </div>
+      <div id="libraryList" class="lib"></div>
     </section>
 
     <section class="step slim">
