@@ -271,3 +271,69 @@ a{color:var(--red)}
 @media (prefers-reduced-motion:reduce){
   *{transition:none !important}
 }
+
+/* ---------- الاشتراك ---------- */
+
+.perks{
+  margin:10px 0 14px;
+  padding:0;
+  list-style:none;
+  display:grid;
+  gap:6px;
+  font-size:14.5px;
+}
+.perks li{display:flex;gap:8px;align-items:baseline;color:var(--ink-soft)}
+.perks li::before{content:'✓';color:var(--red);font-weight:700;font-size:13px}
+.perks b{color:var(--ink)}
+
+.price{
+  display:inline-block;
+  font-weight:700;
+  font-size:15px;
+  border:1.5px solid var(--ink);
+  border-radius:999px;
+  padding:6px 14px;
+  margin-bottom:12px;
+}
+
+.pay{
+  background:var(--paper-2);
+  border:1.5px dashed var(--line);
+  border-radius:var(--radius);
+  padding:12px 14px;
+  margin-bottom:14px;
+}
+.pay .hint{margin:0;font-size:13.5px}
+.pay code{font-family:ui-monospace,Menlo,monospace;font-size:15px;color:var(--ink);direction:ltr;display:inline-block}
+
+.redeem{display:flex;gap:8px;flex-wrap:wrap}
+.redeem .text-input{flex:1 1 220px;min-width:0}
+
+.pro-badge{
+  display:inline-block;
+  background:var(--red);
+  color:#fff;
+  font-size:11.5px;
+  font-weight:700;
+  border-radius:999px;
+  padding:2px 9px;
+  vertical-align:middle;
+  margin-inline-start:6px;
+}
+
+/* ---------- المكتبة ---------- */
+
+.lib{display:grid;gap:8px}
+.lib-item{
+  background:var(--paper-2);
+  border:1.5px solid var(--line);
+  border-radius:12px;
+  padding:10px 12px;
+}
+.lib-top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.lib-title{font-weight:600;font-size:14.5px;line-height:1.4}
+.lib-meta{color:var(--muted);font-size:12px;white-space:nowrap}
+.lib-text{color:var(--muted);font-size:12.5px;margin:4px 0 8px;line-height:1.5}
+.lib-actions{display:flex;gap:12px;align-items:center}
+.lib-actions button{background:none;border:0;padding:0;color:var(--red);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.lib-empty{color:var(--muted);font-size:13.5px}
