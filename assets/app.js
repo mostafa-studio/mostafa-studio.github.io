@@ -88,6 +88,19 @@
     length: store.get('length', 'medium'),
     model: store.get('model', CFG.defaultModel),
     ownKey: store.get('key', ''),
+    device: (function () {
+      var d = store.get('device');
+      if (!d) {
+        d = (window.crypto && crypto.randomUUID) ? crypto.randomUUID()
+          : 'd' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+        store.set('device', d);
+      }
+      return d;
+    })(),
+    plan: 'free',
+    planExpires: null,
+    limits: { free: { audio: 2, script: 15 }, pro: { audio: 4, script: 100 } },
+    lastWav: null,
     busy: false,
     abort: null,
     timer: null
@@ -347,7 +360,7 @@
       req = fetch(CFG.proxyUrl.replace(/\/$/, '') + '/script', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ idea: idea, dialect: state.dialect, style: styleObj().style, length: state.length })
+        body: JSON.stringify({ idea: idea, dialect: state.dialect, style: styleObj().style, length: state.length, device: state.device })
       }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, status: r.status, json: j }; }); });
     }
 
@@ -402,7 +415,7 @@
       method: 'POST',
       signal: signal,
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text: text, voice: state.voice, style: styleString(), model: state.model })
+      body: JSON.stringify({ text: text, voice: state.voice, style: styleString(), model: state.model, device: state.device })
     }).then(function (res) {
       var remaining = res.headers.get('x-mostafa-remaining');
       return res.json().then(function (j) { return { ok: res.ok, status: res.status, json: j, remaining: remaining }; });
@@ -412,12 +425,12 @@
   function generate() {
     if (state.busy) return;
     var text = elText.value.trim();
-    var limit = state.ownKey ? CFG.ownKeyMaxChars : CFG.maxChars;
+    var limit = maxChars();
     if (!text) { setStatus('مفيش نص. اكتب سكريبت أو استخدم خانة الفكرة.', 'error'); elText.focus(); return; }
     if (text.length > limit) { setStatus('النص طويل شوية (' + text.length + ' حرف). أقصى حاجة ' + limit + ' حرف.', 'error'); return; }
     if (!state.ownKey && !CFG.proxyUrl) { setStatus('الموقع لسه مش متظبط على السيرفر.', 'error'); return; }
 
-    var chunks = splitText(text, state.ownKey ? 2000 : 1400);
+    var chunks = splitText(text, state.ownKey ? 2000 : (state.plan === 'pro' ? 2500 : 1400));
     state.busy = true;
     state.abort = new AbortController();
     elGo.disabled = true;
@@ -438,7 +451,13 @@
         var call = state.ownKey ? callDirect(chunk, state.abort.signal) : callProxy(chunk, state.abort.signal);
         return call.then(function (r) {
           if (!r.ok) {
-            var e = new Error(friendly(errText(r.json, r.status), r.status));
+            var j = r.json || {};
+            var code = j.code || '';
+            var srv = j.message || (j.error && j.error.message) || '';
+            var msg = (code === 'quota' || code === 'visitor_cap' || code === 'global_cap')
+              ? (srv || 'خلص حد الصوت النهاردة. جرّب بكرة.')
+              : friendly(srv || errText(j, r.status), r.status);
+            var e = new Error(msg);
             e.status = r.status;
             throw e;
           }
@@ -461,7 +480,17 @@
       var secs = (blob.size - 44) / 2 / 24000;
       elMeta.textContent = secs.toFixed(1) + ' ثانية · ' + Math.round(blob.size / 1024) + ' كيلو · اتولد في ' + tick(started);
       elResult.classList.remove('hidden');
+      state.lastWav = blob;
       setStatus('تم. الصوت جاهز تحت.', 'done');
+      if (state.plan === 'pro' && window.ProStudio) {
+        window.ProStudio.save({
+          blob: blob,
+          text: elText.value.slice(0, 400),
+          voice: state.voice,
+          style: styleString(),
+          seconds: secs
+        }).then(function () { if (window.ProStudio.render) window.ProStudio.render(); });
+      }
       elResult.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }).catch(function (err) {
       if (err && err.name === 'AbortError') setStatus('اتلغى.', '');
@@ -476,8 +505,13 @@
 
   /* ---------- ربط ---------- */
 
+  function maxChars() {
+    if (state.ownKey) return CFG.ownKeyMaxChars;
+    return state.plan === 'pro' ? 6000 : CFG.maxChars;
+  }
+
   function updateCount() {
-    var max = state.ownKey ? CFG.ownKeyMaxChars : CFG.maxChars;
+    var max = maxChars();
     elText.maxLength = max;
     elCount.textContent = elText.value.length + ' / ' + max;
   }
@@ -491,6 +525,231 @@
       elKey.value = '';
     }
     updateCount();
+  }
+
+
+  /* ---------- الاشتراك والمكتبة ---------- */
+
+  function money(n) { return n + ' ' + ((CFG.subscription && CFG.subscription.currency) || 'ج.م'); }
+
+  function renderPlan() {
+    var sub = CFG.subscription || {};
+    var priceEl = document.getElementById('priceLine');
+    if (priceEl) priceEl.textContent = money(sub.price || 100) + ' / ' + (sub.days || 30) + ' يوم';
+
+    var payText = document.getElementById('payText');
+    if (payText) {
+      if (sub.vodafoneCash) {
+        payText.innerHTML = 'حوّل ' + money(sub.price || 100) + ' على فودافون كاش: <code>' + sub.vodafoneCash + '</code>' +
+          (sub.payTo ? ' باسم ' + sub.payTo : '') +
+          (sub.contact ? '<br>وبعد التحويل ابعت صورة التحويل على ' + sub.contact + '، وهيوصلك كود تفعيل.' : '');
+      } else {
+        payText.textContent = 'تفاصيل الدفع هتتضاف قريب. الكود اللي معاك تقدر تفعّله من هنا.';
+      }
+    }
+
+    var perks = document.getElementById('perks');
+    if (perks) {
+      var f = state.limits.free, pr = state.limits.pro;
+      perks.innerHTML =
+        '<li><b>' + pr.audio + ' أصوات</b> في اليوم بدل ' + f.audio + '</li>' +
+        '<li><b>' + pr.script + ' سكريبت</b> في اليوم بدل ' + f.script + '</li>' +
+        '<li>سكريبت لحد <b>٥ دقايق</b> صوت</li>' +
+        '<li><b>مكتبتك</b> محفوظة على جهازك</li>' +
+        '<li>تنزيل <b>MP3</b> و WAV</li>';
+    }
+
+    var stateEl = document.getElementById('subState');
+    var lib = document.getElementById('library');
+    var mp3 = document.getElementById('mp3');
+    var badge = document.querySelector('.pro-badge');
+
+    if (state.plan === 'pro') {
+      var until = state.planExpires ? new Date(state.planExpires) : null;
+      var dstr = until ? until.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+      if (stateEl) {
+        stateEl.textContent = 'اشتراكك شغال لحد ' + dstr + '. عندك ' + state.limits.pro.audio + ' أصوات و' + state.limits.pro.script + ' سكريبت في اليوم.';
+        stateEl.className = 'status done';
+      }
+      if (lib) lib.classList.remove('hidden');
+      if (mp3) mp3.classList.remove('hidden');
+      if (!badge) {
+        var h1 = document.getElementById('siteName');
+        if (h1) {
+          var b = document.createElement('span');
+          b.className = 'pro-badge';
+          b.textContent = 'مشترك';
+          h1.appendChild(b);
+        }
+      }
+      lazyPro();
+    } else {
+      if (stateEl) {
+        stateEl.textContent = 'انت على الخطة المجانية: ' + state.limits.free.audio + ' أصوات و' + state.limits.free.script + ' سكريبت في اليوم.';
+        stateEl.className = 'status';
+      }
+      if (lib) lib.classList.add('hidden');
+      if (mp3) mp3.classList.add('hidden');
+      if (badge) badge.remove();
+    }
+    updateCount();
+  }
+
+  function loadPlan() {
+    if (!CFG.proxyUrl) return Promise.resolve();
+    return fetch(CFG.proxyUrl.replace(/\/$/, '') + '/plan?device=' + encodeURIComponent(state.device))
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        state.plan = j && j.plan === 'pro' ? 'pro' : 'free';
+        state.planExpires = j && j.expiresAt ? j.expiresAt : null;
+        renderPlan();
+      })
+      .catch(function () { renderPlan(); });
+  }
+
+  function redeem() {
+    var input = document.getElementById('codeInput');
+    var btn = document.getElementById('redeemBtn');
+    var stateEl = document.getElementById('subState');
+    var code = (input.value || '').trim();
+    if (!code) { input.focus(); return; }
+    btn.disabled = true;
+    btn.textContent = 'بيتفعّل…';
+    fetch(CFG.proxyUrl.replace(/\/$/, '') + '/redeem', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: code, device: state.device })
+    }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, json: j }; }); })
+      .then(function (r) {
+        if (!r.ok) throw new Error((r.json && r.json.message) || 'الكود مش مقبول.');
+        input.value = '';
+        state.plan = 'pro';
+        state.planExpires = r.json.expiresAt;
+        renderPlan();
+        if (stateEl) { stateEl.textContent = 'تم التفعيل! استمتع بالمميزات.'; stateEl.className = 'status done'; }
+      })
+      .catch(function (err) {
+        if (stateEl) { stateEl.textContent = err.message || 'حصلت مشكلة.'; stateEl.className = 'status error'; }
+      })
+      .then(function () { btn.disabled = false; btn.textContent = 'فعّل الكود'; });
+  }
+
+  function lazyPro() {
+    if (window.ProStudio || lazyPro.loading) return;
+    lazyPro.loading = true;
+    var s = document.createElement('script');
+    s.src = 'assets/pro.js';
+    s.async = true;
+    s.onload = function () {
+      if (window.ProStudio && window.ProStudio.render) window.ProStudio.render();
+    };
+    document.head.appendChild(s);
+  }
+
+  function exportMp3() {
+    var btn = document.getElementById('mp3');
+    if (!state.lastWav) { setStatus('اعمل صوت الأول.', 'error'); return; }
+    lazyPro();
+    var start = function () {
+      if (!window.ProStudio || !window.ProStudio.toMp3) { setStatus('جرّب تاني بعد لحظة.', 'error'); return; }
+      btn.disabled = true; btn.textContent = 'بيتحوّل…';
+      window.ProStudio.toMp3(state.lastWav, function (err, blob) {
+        btn.disabled = false; btn.textContent = 'نزّل MP3';
+        if (err) { setStatus(err.message || 'MP3 مش متاح على المتصفح ده — استخدم WAV.', 'error'); return; }
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'mostafa-studio-' + Date.now() + '.mp3';
+        document.body.appendChild(a); a.click(); a.remove();
+        setStatus('تم تنزيل MP3.', 'done');
+      });
+    };
+    if (window.ProStudio) start();
+    else {
+      var t = setInterval(function () {
+        if (window.ProStudio) { clearInterval(t); start(); }
+      }, 150);
+      setTimeout(function () { clearInterval(t); }, 8000);
+    }
+  }
+
+  function initPlan() {
+    renderPlan();
+    loadPlan();
+    var btn = document.getElementById('redeemBtn');
+    if (btn) btn.addEventListener('click', redeem);
+    var code = document.getElementById('codeInput');
+    if (code) code.addEventListener('keydown', function (e) { if (e.key === 'Enter') redeem(); });
+    var mp3 = document.getElementById('mp3');
+    if (mp3) mp3.addEventListener('click', exportMp3);
+  }
+
+
+  /* ---------- الصور ---------- */
+
+  var ASPECTS = [
+    { id: '1:1', label: 'مربع' },
+    { id: '9:16', label: 'طولي' },
+    { id: '16:9', label: 'عريض' }
+  ];
+  var aspect = '1:1';
+
+  function initImages(limits) {
+    var section = document.getElementById('imageGen');
+    if (!section) return;
+    var freeOn = limits && Number(limits.free) > 0;
+    var proOn = limits && Number(limits.pro) > 0;
+    if (!freeOn && !proOn) return; // مقفول لحد ما الحدود تتظبط
+    section.classList.remove('hidden');
+
+    var box = document.getElementById('aspects');
+    ASPECTS.forEach(function (a) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'chip'; b.textContent = a.label;
+      b.setAttribute('aria-pressed', String(a.id === aspect));
+      b.addEventListener('click', function () {
+        aspect = a.id;
+        Array.prototype.forEach.call(box.children, function (c) {
+          c.setAttribute('aria-pressed', String(c.dataset.id === aspect));
+        });
+      });
+      b.dataset.id = a.id;
+      box.appendChild(b);
+    });
+
+    var btn = document.getElementById('imgGo');
+    btn.addEventListener('click', function () {
+      var prompt = document.getElementById('imgPrompt').value.trim();
+      var st = document.getElementById('imgStatus');
+      if (!prompt) { st.textContent = 'اكتب وصف الصورة.'; st.className = 'status error'; return; }
+      btn.disabled = true; btn.textContent = 'بيتولد…';
+      st.textContent = 'بيتولد…'; st.className = 'status working';
+      fetch(CFG.proxyUrl.replace(/\/$/, '') + '/image', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt: prompt, aspect: aspect, device: state.device })
+      }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, status: r.status, json: j }; }); })
+        .then(function (r) {
+          if (!r.ok || !r.json.data) {
+            throw new Error(r.status === 429
+              ? 'حد الصور خلص دلوقتي.'
+              : (r.json.message || 'مش قادر أعمل الصورة دلوقتي.'));
+          }
+          var bin = atob(r.json.data), arr = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+          var blob = new Blob([arr], { type: r.json.mime || 'image/png' });
+          var url = URL.createObjectURL(blob);
+          document.getElementById('imgPreview').src = url;
+          document.getElementById('imgDownload').href = url;
+          document.getElementById('imgOut').classList.remove('hidden');
+          st.textContent = 'الصورة جاهزة.';
+          st.className = 'status done';
+        })
+        .catch(function (err) {
+          st.textContent = err.message || 'حصلت مشكلة.';
+          st.className = 'status error';
+        })
+        .then(function () { btn.disabled = false; btn.textContent = 'اعمل الصورة'; });
+    });
   }
 
   function init() {
@@ -546,11 +805,21 @@
         .then(function (j) {
           if (!j.configured) elQuota.textContent = 'الخدمة المجانية لسه مش متظبطة على السيرفر.';
           else elQuota.textContent = 'مجانًا: ' + (j.perVisitor || CFG.freePerDay) + ' صوت في اليوم لكل زائر.';
+          if (j.image) initImages(j.image);
+          if (j.free && j.pro) {
+            state.limits = {
+              free: { audio: Number(j.free.audio) || 2, script: Number(j.free.script) || 15 },
+              pro: { audio: Number(j.pro.audio) || 4, script: Number(j.pro.script) || 100 }
+            };
+            renderPlan();
+          }
         })
         .catch(function () {});
     } else {
       elQuota.textContent = 'الخدمة المجانية لسه مش متظبطة.';
     }
+
+    initPlan();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
